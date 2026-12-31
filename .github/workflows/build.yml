@@ -1,3 +1,4 @@
+
 name: Build Smart TV APK
 
 on:
@@ -11,38 +12,34 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-          - name: Set up JDK 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
-                      - name: Install Android SDK
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
+
+      - name: Accept Android licenses
+        run: yes | sdkmanager --licenses
 
       - name: Extract project
         run: |
-          unzip -o SmartTV-GitHub-Ready.zip -d project
-          PROJECT_DIR=$(find project -name settings.gradle.kts -printf '%h\n' | head -n 1)
-          test -n "$PROJECT_DIR"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          mkdir -p project
+          unzip -q SmartTV-GitHub-Ready.zip -d project
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Find project
+        run: |
+          FILE=$(find project -name settings.gradle.kts -o -name settings.gradle | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "Gradle project not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: |
@@ -53,4 +50,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Smart-TV-APK
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          path: project/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
